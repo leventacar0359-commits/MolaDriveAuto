@@ -1,0 +1,72 @@
+name: MolaDrive Auto Derleme ve APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Test Et, Derle ve Imzali APK Uret
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Kodlari Cek
+        uses: actions/checkout@v4
+
+      - name: 2. Java 17 Kurulumu
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 3. Gradle 8.7 Kurulumu
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: 4. Birim Testlerini Calistir
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: 5. Debug APK Derle
+        run: gradle assembleDebug --stacktrace
+
+      - name: 6. Imza Anahtari Olustur
+        run: |
+          keytool -genkeypair -v \
+            -keystore moladrive-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias moladrive \
+            -storepass android123 \
+            -keypass android123 \
+            -dname "CN=MolaDriveAuto, OU=Auto, O=MolaDrive, L=Istanbul, S=TR, C=TR"
+
+      - name: 7. Release APK Derle
+        run: gradle assembleRelease --stacktrace
+
+      - name: 8. APK Hizala ve Imzala
+        run: |
+          BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/MolaDriveAuto-release-signed.apk"
+
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks moladrive-release.jks \
+            --ks-pass pass:android123 \
+            --key-pass pass:android123 \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+      - name: 9. APK Paketlerini Yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: MolaDriveAuto-APKs
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/MolaDriveAuto-release-signed.apk
+          retention-days: 30
+
