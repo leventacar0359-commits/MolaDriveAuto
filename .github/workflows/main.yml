@@ -1,0 +1,1308 @@
+================================================================================
+DOSYA YOLU: settings.gradle.kts
+================================================================================
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "MolaDriveAuto"
+include(":app")
+
+
+================================================================================
+DOSYA YOLU: build.gradle.kts
+================================================================================
+plugins {
+    id("com.android.application") version "8.5.2" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+}
+
+
+================================================================================
+DOSYA YOLU: gradle.properties
+================================================================================
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+
+
+================================================================================
+DOSYA YOLU: app/build.gradle.kts
+================================================================================
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.moladrive.auto"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.moladrive.auto"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+
+    // Android Auto Car App Library (Arac ekrani arayuzu)
+    implementation("androidx.car.app:app:1.4.0")
+
+    // Fermata Auto tarzi Medya/Ses ve Direksiyon Tuslari Altyapisi
+    implementation("androidx.media:media:1.7.0")
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/main/res/xml/automotive_app_desc.xml
+================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<automotiveApp>
+    <uses name="template" />
+    <uses name="media" />
+</automotiveApp>
+
+
+================================================================================
+DOSYA YOLU: app/src/main/AndroidManifest.xml
+================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:allowBackup="true"
+        android:label="MolaDrive Auto"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+
+        <!-- Android Auto ve Fermata Benzeri Arac Entegrasyon Bildirimi -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+
+        <!-- Telefon Ana Ekrani -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Android Auto Arac Ekrani Servisi (CarAppService) -->
+        <service
+            android:name=".auto.MolaCarAppService"
+            android:exported="true"
+            android:label="MolaDrive Auto">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
+
+        <!-- Fermata Auto Altyapisi: Medya, TTS Sesli Uyari ve Direksiyon Kontrol Servisi -->
+        <service
+            android:name=".service.MolaMediaService"
+            android:exported="true"
+            android:foregroundServiceType="location|mediaPlayback">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+    </application>
+
+</manifest>
+
+
+================================================================================
+DOSYA YOLU: app/src/main/res/layout/activity_main.xml
+================================================================================
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121417"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="MolaDrive Auto"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtStateBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#1E293B"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="DURUM: HAZIR"
+            android:textColor="#38BDF8"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="#1E2229"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:id="@+id/txtDriveTimer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sürüş Süresi: 00:00:00"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtBreakCountdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Sonraki Molaya Kalan: 120 dk"
+                android:textColor="#94A3B8"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/txtSpeedInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Anlık Hız: 0 km/s | Toplam Mesafe: 0.0 km"
+                android:textColor="#94A3B8"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/txtRuleMode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Kural Modu: Standart (2 Saat Sürüş / 15 Dk Mola)"
+                android:textColor="#FBBF24"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnStartDrive"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="18dp"
+            android:backgroundTint="#10B981"
+            android:text="Sürüşü Başlat"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnTakeBreak"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#F59E0B"
+            android:text="Molaya Geç (15 Dk Dinlenme)"
+            android:textColor="#121417"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnToggleMode"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#334155"
+            android:text="Mod Değiştir (Standart / Ticari Takograf 4.5s)"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnSpeakStatus"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#2563EB"
+            android:text="Sesli Durum Raporu Oku"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnStopDrive"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#EF4444"
+            android:text="Sürüşü Bitir ve Sıfırla"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/txtLastVoice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="#1E293B"
+            android:padding="14dp"
+            android:text="Son Sesli Mesaj: MolaDrive Auto hazır."
+            android:textColor="#E2E8F0"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+</ScrollView>
+
+
+================================================================================
+DOSYA YOLU: app/src/main/java/com/moladrive/auto/model/MolaModels.kt
+================================================================================
+package com.moladrive.auto.model
+
+enum class DriveState {
+    IDLE,
+    DRIVING,
+    BREAK_REQUIRED,
+    ON_BREAK
+}
+
+enum class DrivingRuleMode(
+    val label: String,
+    val maxDriveMinutes: Int,
+    val requiredBreakMinutes: Int
+) {
+    STANDARD("Standart (2 Saat / 15 Dk)", 120, 15),
+    COMMERCIAL_TACHO("Ticari Takograf (4.5 Saat / 45 Dk)", 270, 45)
+}
+
+data class MolaStatus(
+    val state: DriveState = DriveState.IDLE,
+    val ruleMode: DrivingRuleMode = DrivingRuleMode.STANDARD,
+    val driveSeconds: Long = 0L,
+    val breakSeconds: Long = 0L,
+    val currentSpeedKmh: Float = 0f,
+    val totalDistanceKm: Double = 0.0,
+    val lastVoiceMessage: String = "MolaDrive Auto hazır. Güvenli sürüşler."
+) {
+    val remainingDriveMinutes: Int
+        get() {
+            val drivenMin = (driveSeconds / 60L).toInt()
+            return (ruleMode.maxDriveMinutes - drivenMin).coerceAtLeast(0)
+        }
+
+    val remainingBreakMinutes: Int
+        get() {
+            val restedMin = (breakSeconds / 60L).toInt()
+            return (ruleMode.requiredBreakMinutes - restedMin).coerceAtLeast(0)
+        }
+
+    val isBreakRecommended: Boolean
+        get() = (driveSeconds / 60L) >= ruleMode.maxDriveMinutes
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/main/java/com/moladrive/auto/voice/VoiceAssistantManager.kt
+================================================================================
+package com.moladrive.auto.voice
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.ToneGenerator
+import android.media.AudioManager
+import android.speech.tts.TextToSpeech
+import com.moladrive.auto.model.DriveState
+import com.moladrive.auto.model.MolaStatus
+import java.util.Locale
+
+class VoiceAssistantManager(context: Context) : TextToSpeech.OnInitListener {
+
+    private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
+    private var isReady = false
+    private var pendingMessage: String? = null
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val trResult = tts?.setLanguage(Locale("tr", "TR"))
+            if (trResult == TextToSpeech.LANG_MISSING_DATA || trResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale.getDefault())
+            }
+            tts?.setSpeechRate(1.0f)
+            tts?.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            isReady = true
+            pendingMessage?.let {
+                speak(it, playChime = false)
+                pendingMessage = null
+            }
+        }
+    }
+
+    fun speak(message: String, playChime: Boolean = true) {
+        if (playChime) {
+            try {
+                val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
+                toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 250)
+            } catch (_: Exception) {
+            }
+        }
+        if (isReady) {
+            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "MOLADRIVE_TTS")
+        } else {
+            pendingMessage = message
+        }
+    }
+
+    fun buildStatusReport(status: MolaStatus): String {
+        val drivenMin = status.driveSeconds / 60L
+        return when (status.state) {
+            DriveState.IDLE ->
+                "MolaDrive Auto beklemede. Sürüş başlatmak için ekrana dokunun."
+            DriveState.DRIVING ->
+                "Sürüş aktif. Toplam $drivenMin dakika araç kullandınız. Mola zamanına ${status.remainingDriveMinutes} dakika kaldı. Hızınız saatte ${status.currentSpeedKmh.toInt()} kilometre."
+            DriveState.BREAK_REQUIRED ->
+                "Dikkat! Kesintisiz sürüş süreniz doldu. Güvenliğiniz için en yakın dinlenme tesisinde ${status.ruleMode.requiredBreakMinutes} dakika mola verin."
+            DriveState.ON_BREAK ->
+                "Moladasınız. Dinlenme sürenizin tamamlanmasına ${status.remainingBreakMinutes} dakika kaldı."
+        }
+    }
+
+    fun shutdown() {
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        isReady = false
+    }
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/main/java/com/moladrive/auto/service/MolaEngine.kt
+================================================================================
+package com.moladrive.auto.service
+
+import com.moladrive.auto.model.DriveState
+import com.moladrive.auto.model.DrivingRuleMode
+import com.moladrive.auto.model.MolaStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+object MolaEngine {
+
+    private val _status = MutableStateFlow(MolaStatus())
+    val status: StateFlow<MolaStatus> = _status.asStateFlow()
+
+    private var fifteenMinWarningSent = false
+    private var breakAlertSent = false
+    private var breakCompleteAlertSent = false
+
+    fun startDriving(): String {
+        val msg = "Sürüş başlatıldı. Güvenli yolculuklar dilerim."
+        _status.update {
+            it.copy(
+                state = DriveState.DRIVING,
+                lastVoiceMessage = msg
+            )
+        }
+        return msg
+    }
+
+    fun startBreak(): String {
+        breakCompleteAlertSent = false
+        val req = _status.value.ruleMode.requiredBreakMinutes
+        val msg = "Mola başladı. Önerilen dinlenme süresi $req dakika."
+        _status.update {
+            it.copy(
+                state = DriveState.ON_BREAK,
+                breakSeconds = 0L,
+                currentSpeedKmh = 0f,
+                lastVoiceMessage = msg
+            )
+        }
+        return msg
+    }
+
+    fun finishBreakAndResume(): String {
+        fifteenMinWarningSent = false
+        breakAlertSent = false
+        breakCompleteAlertSent = false
+        val msg = "Mola tamamlandı, yeni sürüş periyodu başlatıldı."
+        _status.update {
+            it.copy(
+                state = DriveState.DRIVING,
+                driveSeconds = 0L,
+                breakSeconds = 0L,
+                lastVoiceMessage = msg
+            )
+        }
+        return msg
+    }
+
+    fun stopAndReset(): String {
+        fifteenMinWarningSent = false
+        breakAlertSent = false
+        breakCompleteAlertSent = false
+        val msg = "Sürüş sonlandırıldı ve sayaçlar sıfırlandı."
+        _status.value = MolaStatus(lastVoiceMessage = msg)
+        return msg
+    }
+
+    fun toggleRuleMode(): String {
+        val nextMode = if (_status.value.ruleMode == DrivingRuleMode.STANDARD) {
+            DrivingRuleMode.COMMERCIAL_TACHO
+        } else {
+            DrivingRuleMode.STANDARD
+        }
+        val msg = "Sürüş kuralı değiştirildi: ${nextMode.label}"
+        _status.update {
+            it.copy(
+                ruleMode = nextMode,
+                lastVoiceMessage = msg
+            )
+        }
+        return msg
+    }
+
+    fun updateLocationMetrics(speedKmh: Float, deltaDistanceKm: Double) {
+        _status.update {
+            it.copy(
+                currentSpeedKmh = speedKmh.coerceAtLeast(0f),
+                totalDistanceKm = it.totalDistanceKm + deltaDistanceKm.coerceAtLeast(0.0)
+            )
+        }
+    }
+
+    /**
+     * Her 1 saniyede bir cagirilir. Sesli uyari gerekiyorsa mesaj dondurur.
+     */
+    fun tickOneSecond(): String? {
+        val current = _status.value
+        var voiceAlert: String? = null
+
+        when (current.state) {
+            DriveState.DRIVING, DriveState.BREAK_REQUIRED -> {
+                val newDriveSec = current.driveSeconds + 1L
+                val drivenMinutes = (newDriveSec / 60L).toInt()
+                val remaining = current.ruleMode.maxDriveMinutes - drivenMinutes
+
+                var nextState = current.state
+                if (remaining == 15 && !fifteenMinWarningSent) {
+                    fifteenMinWarningSent = true
+                    voiceAlert = "Mola zamanına 15 dakika kaldı. Yakındaki dinlenme tesislerini planlayabilirsiniz."
+                } else if (remaining <= 0) {
+                    nextState = DriveState.BREAK_REQUIRED
+                    if (!breakAlertSent) {
+                        breakAlertSent = true
+                        voiceAlert = "Dikkat! Sürüş süreniz doldu. Lütfen en yakın dinlenme tesisinde mola verin."
+                    }
+                }
+
+                _status.update {
+                    it.copy(
+                        state = nextState,
+                        driveSeconds = newDriveSec,
+                        lastVoiceMessage = voiceAlert ?: it.lastVoiceMessage
+                    )
+                }
+            }
+
+            DriveState.ON_BREAK -> {
+                val newBreakSec = current.breakSeconds + 1L
+                val restedMinutes = (newBreakSec / 60L).toInt()
+                if (restedMinutes >= current.ruleMode.requiredBreakMinutes && !breakCompleteAlertSent) {
+                    breakCompleteAlertSent = true
+                    voiceAlert = "Dinlenme süreniz doldu. Hazırsanız sürüşe devam edebilirsiniz."
+                }
+                _status.update {
+                    it.copy(
+                        breakSeconds = newBreakSec,
+                        lastVoiceMessage = voiceAlert ?: it.lastVoiceMessage
+                    )
+                }
+            }
+
+            DriveState.IDLE -> Unit
+        }
+
+        return voiceAlert
+    }
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/main/java/com/moladrive/auto/service/MolaMediaService.kt
+================================================================================
+package com.moladrive.auto.service
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Looper
+import android.support.v4.media.MediaBrowserCompat
+import android.support.v4.media.MediaDescriptionCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.media.MediaBrowserServiceCompat
+import com.moladrive.auto.MainActivity
+import com.moladrive.auto.model.DriveState
+import com.moladrive.auto.voice.VoiceAssistantManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Fermata Auto altyapisi:
+ * 1) MediaBrowserServiceCompat + MediaSessionCompat ile Android Auto medya/ses oturumunu yonetir.
+ * 2) Direksiyon uzerindeki Play/Pause tuslariyla surus/mola gecisi ve sesli durum okuma saglar.
+ * 3) Arka planda GPS hiz/mesafe olcumunu ve 1 saniyelik mola sayacini kesintisiz calistirir.
+ */
+class MolaMediaService : MediaBrowserServiceCompat(), LocationListener {
+
+    companion object {
+        const val CHANNEL_ID = "moladrive_auto_channel"
+        const val NOTIF_ID = 2026
+        const val ROOT_ID = "MOLADRIVE_ROOT"
+
+        const val ACTION_START_DRIVE = "com.moladrive.auto.ACTION_START_DRIVE"
+        const val ACTION_TAKE_BREAK = "com.moladrive.auto.ACTION_TAKE_BREAK"
+        const val ACTION_RESUME_DRIVE = "com.moladrive.auto.ACTION_RESUME_DRIVE"
+        const val ACTION_STOP_RESET = "com.moladrive.auto.ACTION_STOP_RESET"
+        const val ACTION_SPEAK_STATUS = "com.moladrive.auto.ACTION_SPEAK_STATUS"
+        const val ACTION_TOGGLE_MODE = "com.moladrive.auto.ACTION_TOGGLE_MODE"
+    }
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var tickerJob: Job? = null
+    private lateinit var mediaSession: MediaSessionCompat
+    private lateinit var voiceManager: VoiceAssistantManager
+    private var locationManager: LocationManager? = null
+    private var lastLocation: Location? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+        voiceManager = VoiceAssistantManager(this)
+
+        mediaSession = MediaSessionCompat(this, "MolaDriveMediaSession").apply {
+            setCallback(object : MediaSessionCompat.Callback() {
+                override fun onPlay() {
+                    handleCommand(ACTION_START_DRIVE)
+                }
+
+                override fun onPause() {
+                    handleCommand(ACTION_TAKE_BREAK)
+                }
+
+                override fun onSkipToNext() {
+                    handleCommand(ACTION_SPEAK_STATUS)
+                }
+
+                override fun onStop() {
+                    handleCommand(ACTION_STOP_RESET)
+                }
+
+                override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+                    if (mediaId != null) {
+                        handleCommand(mediaId)
+                    }
+                }
+            })
+            isActive = true
+        }
+
+        sessionToken = mediaSession.sessionToken
+        startForeground(NOTIF_ID, buildNotification("MolaDrive Auto aktif"))
+        startLocationUpdates()
+        startTicker()
+        syncMediaSessionState()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.action?.let { handleCommand(it) }
+        return START_STICKY
+    }
+
+    fun handleCommand(action: String) {
+        val message = when (action) {
+            ACTION_START_DRIVE -> {
+                if (MolaEngine.status.value.state == DriveState.ON_BREAK) {
+                    MolaEngine.finishBreakAndResume()
+                } else {
+                    MolaEngine.startDriving()
+                }
+            }
+            ACTION_TAKE_BREAK -> MolaEngine.startBreak()
+            ACTION_RESUME_DRIVE -> MolaEngine.finishBreakAndResume()
+            ACTION_STOP_RESET -> MolaEngine.stopAndReset()
+            ACTION_TOGGLE_MODE -> MolaEngine.toggleRuleMode()
+            ACTION_SPEAK_STATUS -> voiceManager.buildStatusReport(MolaEngine.status.value)
+            else -> null
+        }
+
+        message?.let { voiceManager.speak(it) }
+        syncMediaSessionState()
+    }
+
+    private fun startTicker() {
+        tickerJob?.cancel()
+        tickerJob = serviceScope.launch {
+            while (isActive) {
+                delay(1000L)
+                val alert = MolaEngine.tickOneSecond()
+                if (alert != null) {
+                    voiceManager.speak(alert)
+                }
+                syncMediaSessionState()
+            }
+        }
+    }
+
+    private fun syncMediaSessionState() {
+        val st = MolaEngine.status.value
+        val playbackState = when (st.state) {
+            DriveState.DRIVING, DriveState.BREAK_REQUIRED -> PlaybackStateCompat.STATE_PLAYING
+            DriveState.ON_BREAK -> PlaybackStateCompat.STATE_PAUSED
+            DriveState.IDLE -> PlaybackStateCompat.STATE_STOPPED
+        }
+
+        val stateBuilder = PlaybackStateCompat.Builder()
+            .setActions(
+                PlaybackStateCompat.ACTION_PLAY or
+                    PlaybackStateCompat.ACTION_PAUSE or
+                    PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                    PlaybackStateCompat.ACTION_STOP or
+                    PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+            )
+            .setState(playbackState, st.driveSeconds * 1000L, 1.0f)
+
+        mediaSession.setPlaybackState(stateBuilder.build())
+
+        val title = when (st.state) {
+            DriveState.IDLE -> "MolaDrive Auto: Hazır"
+            DriveState.DRIVING -> "Sürüş Aktif • Molaya ${st.remainingDriveMinutes} dk"
+            DriveState.BREAK_REQUIRED -> "MOLA GEREKLİ! Dinlenme Tesisinde Durun"
+            DriveState.ON_BREAK -> "Molada • Kalan ${st.remainingBreakMinutes} dk"
+        }
+        val subtitle = "Hız: ${st.currentSpeedKmh.toInt()} km/s • ${st.ruleMode.label}"
+
+        mediaSession.setMetadata(
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, subtitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "MolaDrive Auto")
+                .build()
+        )
+
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIF_ID, buildNotification("$title | $subtitle"))
+    }
+
+    private fun startLocationUpdates() {
+        val hasFine = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!hasFine && !hasCoarse) return
+
+        try {
+            locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            if (hasFine && locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
+                locationManager?.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER,
+                    2000L,
+                    5f,
+                    this,
+                    Looper.getMainLooper()
+                )
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onLocationChanged(location: Location) {
+        val speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        var deltaKm = 0.0
+        lastLocation?.let { prev ->
+            val distMeters = prev.distanceTo(location)
+            if (distMeters in 1f..2000f) {
+                deltaKm = distMeters / 1000.0
+            }
+        }
+        lastLocation = location
+        MolaEngine.updateLocationMetrics(speedKmh, deltaKm)
+    }
+
+    override fun onGetRoot(
+        clientPackageName: String,
+        clientUid: Int,
+        rootHints: Bundle?
+    ): BrowserRoot {
+        return BrowserRoot(ROOT_ID, null)
+    }
+
+    override fun onLoadChildren(
+        parentId: String,
+        result: Result<MutableList<MediaBrowserCompat.MediaItem>>
+    ) {
+        val items = mutableListOf(
+            buildBrowsableAction(ACTION_START_DRIVE, "Sürüşü Başlat / Devam Et", "Mola sayacını başlatır"),
+            buildBrowsableAction(ACTION_TAKE_BREAK, "Molaya Geç (Dinlenme Başlat)", "Dinlenme süresini sayar"),
+            buildBrowsableAction(ACTION_SPEAK_STATUS, "Sesli Durum Raporu Oku", "Kalan süre ve hızı sesli söyler"),
+            buildBrowsableAction(ACTION_TOGGLE_MODE, "Kural Modu Değiştir (2s / 4.5s)", "Standart veya Takograf modu"),
+            buildBrowsableAction(ACTION_STOP_RESET, "Sürüşü Bitir ve Sıfırla", "Tüm sayaçları sıfırlar")
+        )
+        result.sendResult(items)
+    }
+
+    private fun buildBrowsableAction(id: String, title: String, subtitle: String): MediaBrowserCompat.MediaItem {
+        val desc = MediaDescriptionCompat.Builder()
+            .setMediaId(id)
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .build()
+        return MediaBrowserCompat.MediaItem(desc, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "MolaDrive Auto Sürüş Takibi",
+                NotificationManager.IMPORTANCE_LOW
+            )
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(contentText: String): Notification {
+        val openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("MolaDrive Auto")
+            .setContentText(contentText)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .build()
+    }
+
+    override fun onDestroy() {
+        tickerJob?.cancel()
+        serviceScope.cancel()
+        locationManager?.removeUpdates(this)
+        voiceManager.shutdown()
+        mediaSession.release()
+        super.onDestroy()
+    }
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/main/java/com/moladrive/auto/auto/MolaCarAppService.kt
+================================================================================
+package com.moladrive.auto.auto
+
+import android.content.Intent
+import androidx.car.app.CarAppService
+import androidx.car.app.CarContext
+import androidx.car.app.Screen
+import androidx.car.app.Session
+import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.Pane
+import androidx.car.app.model.PaneTemplate
+import androidx.car.app.model.Row
+import androidx.car.app.model.Template
+import androidx.car.app.validation.HostValidator
+import androidx.core.content.ContextCompat
+import com.moladrive.auto.model.DriveState
+import com.moladrive.auto.service.MolaEngine
+import com.moladrive.auto.service.MolaMediaService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+/**
+ * Android Auto Arac Ekrani Servisi:
+ * Arac multimedya ekraninda dogrudan calisir, surus suresi, mola geri sayimi,
+ * hiz ve tek dokunusla Mola / Sesli Rapor butonlarini sunar.
+ */
+class MolaCarAppService : CarAppService() {
+
+    override fun createHostValidator(): HostValidator {
+        // Gelistirici modundaki Android Auto ve tum arac unitelerine izin verir
+        return HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+    }
+
+    override fun onCreateSession(): Session {
+        return MolaCarSession()
+    }
+}
+
+class MolaCarSession : Session() {
+    override fun onCreateScreen(intent: Intent): Screen {
+        return MolaDashboardScreen(carContext)
+    }
+}
+
+class MolaDashboardScreen(carContext: CarContext) : Screen(carContext) {
+
+    private val screenScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var observerJob: Job? = null
+
+    init {
+        sendCommandToService(MolaMediaService.ACTION_SPEAK_STATUS)
+        observerJob = screenScope.launch {
+            MolaEngine.status.collect {
+                invalidate()
+            }
+        }
+    }
+
+    override fun onGetTemplate(): Template {
+        val st = MolaEngine.status.value
+        val hours = st.driveSeconds / 3600L
+        val mins = (st.driveSeconds % 3600L) / 60L
+        val secs = st.driveSeconds % 60L
+        val formattedTimer = String.format(Locale.US, "%02d:%02d:%02d", hours, mins, secs)
+
+        val stateTitle = when (st.state) {
+            DriveState.IDLE -> "HAZIR • Sürüş Bekleniyor"
+            DriveState.DRIVING -> "SÜRÜŞ AKTİF • Süre: $formattedTimer"
+            DriveState.BREAK_REQUIRED -> "MOLA UYARISI • Süreniz Doldu!"
+            DriveState.ON_BREAK -> "MOLADASINIZ • Kalan: ${st.remainingBreakMinutes} dk"
+        }
+
+        val detailLine = when (st.state) {
+            DriveState.ON_BREAK ->
+                "Önerilen dinlenme: ${st.ruleMode.requiredBreakMinutes} dk • Mod: ${st.ruleMode.label}"
+            else ->
+                "Molaya Kalan: ${st.remainingDriveMinutes} dk • Hız: ${st.currentSpeedKmh.toInt()} km/s • Mesafe: ${String.format(Locale.US, "%.1f", st.totalDistanceKm)} km"
+        }
+
+        val paneBuilder = Pane.Builder()
+            .addRow(
+                Row.Builder()
+                    .setTitle(stateTitle)
+                    .addText(detailLine)
+                    .build()
+            )
+            .addRow(
+                Row.Builder()
+                    .setTitle("Son Sesli Bildirim")
+                    .addText(st.lastVoiceMessage)
+                    .build()
+            )
+
+        val primaryAction = if (st.state == DriveState.DRIVING || st.state == DriveState.BREAK_REQUIRED) {
+            Action.Builder()
+                .setTitle("Molaya Geç")
+                .setOnClickListener {
+                    sendCommandToService(MolaMediaService.ACTION_TAKE_BREAK)
+                }
+                .build()
+        } else {
+            Action.Builder()
+                .setTitle("Sürüşü Başlat")
+                .setOnClickListener {
+                    sendCommandToService(MolaMediaService.ACTION_START_DRIVE)
+                }
+                .build()
+        }
+
+        val voiceAction = Action.Builder()
+            .setTitle("Sesli Oku")
+            .setOnClickListener {
+                sendCommandToService(MolaMediaService.ACTION_SPEAK_STATUS)
+            }
+            .build()
+
+        paneBuilder.addAction(primaryAction)
+        paneBuilder.addAction(voiceAction)
+
+        val actionStrip = ActionStrip.Builder()
+            .addAction(
+                Action.Builder()
+                    .setTitle("2s / 4.5s")
+                    .setOnClickListener {
+                        sendCommandToService(MolaMediaService.ACTION_TOGGLE_MODE)
+                    }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setTitle("Sıfırla")
+                    .setOnClickListener {
+                        sendCommandToService(MolaMediaService.ACTION_STOP_RESET)
+                    }
+                    .build()
+            )
+            .build()
+
+        return PaneTemplate.Builder(paneBuilder.build())
+            .setTitle("MolaDrive Auto")
+            .setHeaderAction(Action.APP_ICON)
+            .setActionStrip(actionStrip)
+            .build()
+    }
+
+    private fun sendCommandToService(action: String) {
+        val intent = Intent(carContext, MolaMediaService::class.java).apply {
+            this.action = action
+        }
+        ContextCompat.startForegroundService(carContext, intent)
+    }
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/main/java/com/moladrive/auto/MainActivity.kt
+================================================================================
+package com.moladrive.auto
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.moladrive.auto.databinding.ActivityMainBinding
+import com.moladrive.auto.model.DriveState
+import com.moladrive.auto.service.MolaEngine
+import com.moladrive.auto.service.MolaMediaService
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        sendServiceAction(MolaMediaService.ACTION_SPEAK_STATUS)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        requestRequiredPermissions()
+        setupClickListeners()
+        observeMolaState()
+    }
+
+    private fun requestRequiredPermissions() {
+        val perms = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val missing = perms.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    private fun setupClickListeners() {
+        binding.btnStartDrive.setOnClickListener {
+            sendServiceAction(MolaMediaService.ACTION_START_DRIVE)
+        }
+        binding.btnTakeBreak.setOnClickListener {
+            sendServiceAction(MolaMediaService.ACTION_TAKE_BREAK)
+        }
+        binding.btnToggleMode.setOnClickListener {
+            sendServiceAction(MolaMediaService.ACTION_TOGGLE_MODE)
+        }
+        binding.btnSpeakStatus.setOnClickListener {
+            sendServiceAction(MolaMediaService.ACTION_SPEAK_STATUS)
+        }
+        binding.btnStopDrive.setOnClickListener {
+            sendServiceAction(MolaMediaService.ACTION_STOP_RESET)
+        }
+    }
+
+    private fun observeMolaState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MolaEngine.status.collect { st ->
+                    val h = st.driveSeconds / 3600L
+                    val m = (st.driveSeconds % 3600L) / 60L
+                    val s = st.driveSeconds % 60L
+                    binding.txtDriveTimer.text = String.format(
+                        Locale.US,
+                        "Sürüş Süresi: %02d:%02d:%02d",
+                        h, m, s
+                    )
+
+                    binding.txtStateBadge.text = when (st.state) {
+                        DriveState.IDLE -> "DURUM: HAZIR"
+                        DriveState.DRIVING -> "DURUM: SÜRÜŞ AKTİF"
+                        DriveState.BREAK_REQUIRED -> "DURUM: MOLA ZORUNLU!"
+                        DriveState.ON_BREAK -> "DURUM: MOLADASINIZ (${st.remainingBreakMinutes} dk kaldı)"
+                    }
+
+                    binding.txtBreakCountdown.text = if (st.state == DriveState.ON_BREAK) {
+                        "Kalan Dinlenme Süresi: ${st.remainingBreakMinutes} dk"
+                    } else {
+                        "Sonraki Molaya Kalan: ${st.remainingDriveMinutes} dk"
+                    }
+
+                    binding.txtSpeedInfo.text = String.format(
+                        Locale.US,
+                        "Anlık Hız: %d km/s | Toplam Mesafe: %.1f km",
+                        st.currentSpeedKmh.toInt(),
+                        st.totalDistanceKm
+                    )
+
+                    binding.txtRuleMode.text = "Kural Modu: ${st.ruleMode.label}"
+                    binding.txtLastVoice.text = "Son Sesli Mesaj: ${st.lastVoiceMessage}"
+                }
+            }
+        }
+    }
+
+    private fun sendServiceAction(action: String) {
+        val intent = Intent(this, MolaMediaService::class.java).apply {
+            this.action = action
+        }
+        ContextCompat.startForegroundService(this, intent)
+    }
+}
+
+
+================================================================================
+DOSYA YOLU: app/src/test/java/com/moladrive/auto/MolaDriveUnitTest.kt
+================================================================================
+package com.moladrive.auto
+
+import com.moladrive.auto.model.DriveState
+import com.moladrive.auto.model.DrivingRuleMode
+import com.moladrive.auto.service.MolaEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+
+class MolaDriveUnitTest {
+
+    @Before
+    fun resetEngine() {
+        MolaEngine.stopAndReset()
+    }
+
+    @Test
+    fun `120 dakika surus tamamlandiginda mola uyarisi tetiklenir`() {
+        MolaEngine.startDriving()
+        assertEquals(DriveState.DRIVING, MolaEngine.status.value.state)
+
+        var lastAlert: String? = null
+        // 120 dakika = 7200 saniye simule et
+        repeat(7200) {
+            val alert = MolaEngine.tickOneSecond()
+            if (alert != null) {
+                lastAlert = alert
+            }
+        }
+
+        assertEquals(DriveState.BREAK_REQUIRED, MolaEngine.status.value.state)
+        assertEquals(0, MolaEngine.status.value.remainingDriveMinutes)
+        assertNotNull(lastAlert)
+    }
+
+    @Test
+    fun `ticari takograf modu 270 dakika limitine gecer`() {
+        MolaEngine.toggleRuleMode()
+        assertEquals(DrivingRuleMode.COMMERCIAL_TACHO, MolaEngine.status.value.ruleMode)
+        assertEquals(270, MolaEngine.status.value.remainingDriveMinutes)
+    }
+}
+
+
+================================================================================
+DOSYA YOLU: .github/workflows/build.yml
+================================================================================
+name: MolaDrive Auto Derleme ve APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Test Et, Derle ve Imzali APK Uret
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Kodlari Cek
+        uses: actions/checkout@v4
+
+      - name: 2. Java 17 Kurulumu
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 3. Gradle 8.7 Kurulumu
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: 4. Birim Testlerini Calistir
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: 5. Debug APK Derle
+        run: gradle assembleDebug --stacktrace
+
+      - name: 6. Imza Anahtari Olustur
+        run: |
+          keytool -genkeypair -v \
+            -keystore moladrive-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias moladrive \
+            -storepass android123 \
+            -keypass android123 \
+            -dname "CN=MolaDriveAuto, OU=Auto, O=MolaDrive, L=Istanbul, S=TR, C=TR"
+
+      - name: 7. Release APK Derle
+        run: gradle assembleRelease --stacktrace
+
+      - name: 8. APK Hizala ve Imzala
+        run: |
+          BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/MolaDriveAuto-release-signed.apk"
+
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks moladrive-release.jks \
+            --ks-pass pass:android123 \
+            --key-pass pass:android123 \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+      - name: 9. APK Paketlerini Yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: MolaDriveAuto-APKs
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/MolaDriveAuto-release-signed.apk
+          retention-days: 30
+
